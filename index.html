@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>물타기 계산기 - 평단가 낮추기 전에 확인하기</title>
+<meta name="description" content="추가 매수하면 평단가가 얼마가 되는지, 목표 평단까지 몇 주가 더 필요한지 계산합니다. 주식과 코인 모두 지원합니다.">
+<link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root{
+  --bg:#0B1220;
+  --bg2:#131E33;
+  --surface:#16223A;
+  --surface2:#1D2B47;
+  --border:#2A3A5C;
+  --text:#E8EEF7;
+  --muted:#8296B4;
+  --mint:#45E0BE;
+  --mint-dim:#2BA88C;
+  --red:#FF7A7A;
+  --amber:#FFC46B;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{
+  font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+  background:linear-gradient(170deg,var(--bg) 0%,var(--bg2) 100%);
+  background-attachment:fixed;
+  color:var(--text);
+  line-height:1.6;
+  padding:20px 16px 60px;
+  min-height:100vh;
+  font-feature-settings:'tnum';
+}
+.wrap{max-width:520px;margin:0 auto}
+
+header{text-align:center;margin-bottom:26px}
+h1{font-size:26px;font-weight:800;letter-spacing:-0.02em;margin-bottom:6px}
+.sub{color:var(--muted);font-size:14px}
+
+
+.card{
+  background:var(--surface);border:1px solid var(--border);border-radius:14px;
+  padding:18px;margin-bottom:14px;
+}
+.card h2{
+  font-size:13px;font-weight:700;color:var(--mint);letter-spacing:.04em;
+  margin-bottom:14px;text-transform:uppercase;
+}
+
+.field{margin-bottom:12px}
+.field:last-child{margin-bottom:0}
+label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px;font-weight:600}
+input[type="text"],input[type="number"]{
+  width:100%;padding:13px 14px;background:var(--bg);border:1px solid var(--border);
+  border-radius:10px;color:var(--text);font-family:inherit;font-size:17px;font-weight:600;
+  -moz-appearance:textfield;
+}
+input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+input:focus{outline:none;border-color:var(--mint)}
+input::placeholder{color:#4A5B7A;font-weight:400}
+
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+.buyrow{
+  display:grid;grid-template-columns:1fr 1fr 40px;gap:8px;align-items:end;margin-bottom:10px;
+}
+.buyrow .del{
+  height:47px;border:1px solid var(--border);background:var(--bg);border-radius:10px;
+  color:var(--muted);font-size:20px;cursor:pointer;font-family:inherit;line-height:1;
+}
+.buyrow .del:hover{color:var(--red);border-color:var(--red)}
+.buyrow .del:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+
+.addbtn{
+  width:100%;padding:12px;background:transparent;border:1px dashed var(--border);
+  border-radius:10px;color:var(--muted);font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;
+}
+.addbtn:hover{border-color:var(--mint);color:var(--mint)}
+.addbtn:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+
+.result{
+  background:linear-gradient(150deg,#15304A,#16223A);
+  border:1px solid var(--mint-dim);border-radius:14px;padding:22px 18px;margin-bottom:14px;
+}
+.bignum{text-align:center;margin-bottom:18px}
+.bignum .lbl{font-size:13px;color:var(--muted);font-weight:600;margin-bottom:4px}
+.bignum .val{font-size:38px;font-weight:800;color:var(--mint);letter-spacing:-0.02em;line-height:1.1}
+.bignum .unit{font-size:18px;font-weight:700;color:var(--mint-dim);margin-left:2px}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--border);border-radius:10px;overflow:hidden}
+.cell{background:var(--surface2);padding:13px 12px}
+.cell .k{font-size:12px;color:var(--muted);margin-bottom:3px;font-weight:600}
+.cell .v{font-size:16px;font-weight:700}
+
+.compare{margin-top:16px;border-top:1px solid var(--border);padding-top:16px}
+.crow{display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:8px;padding:9px 0;font-size:14px;align-items:baseline}
+.crow+.crow{border-top:1px solid rgba(42,58,92,.55)}
+.crow .k{color:var(--muted);font-size:13px;font-weight:600}
+.crow .before{color:var(--muted);text-align:right}
+.crow .after{text-align:right;font-weight:700}
+.chead{font-size:11px;color:var(--muted);letter-spacing:.05em;font-weight:700}
+.up{color:var(--mint)}
+.down{color:var(--red)}
+.flat{color:var(--amber)}
+
+.note{
+  background:rgba(255,196,107,.08);border:1px solid rgba(255,196,107,.3);
+  border-radius:10px;padding:13px 14px;margin-top:14px;font-size:13.5px;color:#F0DCB8;line-height:1.65;
+}
+.note b{color:var(--amber);font-weight:700}
+
+details{background:var(--surface);border:1px solid var(--border);border-radius:14px;margin-bottom:14px}
+summary{
+  padding:16px 18px;cursor:pointer;font-size:14px;font-weight:700;color:var(--text);
+  list-style:none;display:flex;justify-content:space-between;align-items:center;
+}
+summary::-webkit-details-marker{display:none}
+summary::after{content:'+';color:var(--mint);font-size:20px;font-weight:400}
+details[open] summary::after{content:'−'}
+summary:focus-visible{outline:2px solid var(--mint);outline-offset:-2px;border-radius:14px}
+.dbody{padding:0 18px 18px}
+
+.revout{
+  margin-top:14px;padding:16px;background:var(--bg);border:1px solid var(--border);
+  border-radius:10px;text-align:center;
+}
+.revout .lbl{font-size:13px;color:var(--muted);font-weight:600;margin-bottom:4px}
+.revout .val{font-size:28px;font-weight:800;color:var(--mint)}
+.revout .memo{font-size:13px;color:var(--muted);margin-top:6px}
+.revout.err .val{font-size:15px;color:var(--red);font-weight:600;line-height:1.5}
+
+footer{text-align:center;margin-top:28px;font-size:12.5px;color:var(--muted);line-height:1.8}
+footer .thesis{color:var(--mint-dim);font-weight:700;margin-top:8px;font-size:13px}
+
+@media (max-width:400px){
+  .bignum .val{font-size:32px}
+  .crow{font-size:13px}
+  .buyrow{grid-template-columns:1fr 1fr 36px;gap:6px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>물타기 계산기</h1>
+  <p class="sub">추가 매수하면 평단가가 얼마가 되는지 계산합니다<br>주식과 코인 모두 됩니다</p>
+</header>
+
+<div class="card">
+  <h2>지금 가진 것</h2>
+  <div class="row2">
+    <div class="field">
+      <label for="avg">평단가</label>
+      <input type="number" id="avg" inputmode="decimal" placeholder="10000">
+    </div>
+    <div class="field">
+      <label for="qty">보유 수량</label>
+      <input type="number" id="qty" inputmode="decimal" placeholder="100">
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>추가 매수</h2>
+  <div id="buys"></div>
+  <button type="button" class="addbtn" id="addRow">매수 추가</button>
+</div>
+
+<div class="card">
+  <h2>현재가 (선택)</h2>
+  <div class="field">
+    <label for="cur">넣으면 물타기 전후 손익을 비교합니다</label>
+    <input type="number" id="cur" inputmode="decimal" placeholder="8000">
+  </div>
+</div>
+
+<div class="result" id="result" hidden>
+  <div class="bignum">
+    <div class="lbl">물타기 후 평단가</div>
+    <div class="val"><span id="rAvg">0</span><span class="unit">원</span></div>
+  </div>
+  <div class="grid2">
+    <div class="cell"><div class="k">총 수량</div><div class="v" id="rQty">0</div></div>
+    <div class="cell"><div class="k">총 투입금</div><div class="v" id="rCost">0원</div></div>
+  </div>
+  <div class="compare" id="compare" hidden>
+    <div class="crow">
+      <div class="chead">현재가 기준</div>
+      <div class="chead" style="text-align:right">물타기 전</div>
+      <div class="chead" style="text-align:right">물타기 후</div>
+    </div>
+    <div class="crow">
+      <div class="k">평가손익</div>
+      <div class="before" id="pnlB">-</div>
+      <div class="after" id="pnlA">-</div>
+    </div>
+    <div class="crow">
+      <div class="k">수익률</div>
+      <div class="before" id="rateB">-</div>
+      <div class="after" id="rateA">-</div>
+    </div>
+    <div class="crow">
+      <div class="k">본전까지</div>
+      <div class="before" id="beB">-</div>
+      <div class="after" id="beA">-</div>
+    </div>
+    <div class="crow">
+      <div class="k">투입금</div>
+      <div class="before" id="invB">-</div>
+      <div class="after" id="invA">-</div>
+    </div>
+  </div>
+  <div class="note" id="note" hidden></div>
+</div>
+
+<details>
+  <summary>목표 평단까지 몇 개 더 사야 하나</summary>
+  <div class="dbody">
+    <div class="row2">
+      <div class="field">
+        <label for="tAvg">목표 평단가</label>
+        <input type="number" id="tAvg" inputmode="decimal" placeholder="9000">
+      </div>
+      <div class="field">
+        <label for="tPrice">매수할 가격</label>
+        <input type="number" id="tPrice" inputmode="decimal" placeholder="8000">
+      </div>
+    </div>
+    <div class="revout" id="revout">
+      <div class="lbl">더 사야 하는 수량</div>
+      <div class="val" id="revVal">-</div>
+      <div class="memo" id="revMemo">위에 평단가와 보유 수량을 먼저 넣으세요</div>
+    </div>
+  </div>
+</details>
+
+<footer>
+  평단가가 내려가도 손실 금액은 그대로다.<br>
+  내려가는 건 손실률이고, 늘어나는 건 투입금이다.
+  <div class="thesis">의지가 아니라 시스템이다</div>
+</footer>
+
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  var buysEl = document.getElementById('buys');
+  var frac = false;   // 소수점 수량이 하나라도 있으면 true
+
+  function isFrac(v){ return isFinite(v) && Math.abs(v - Math.round(v)) > 1e-12; }
+
+  function fmtQty(n){
+    if(!isFinite(n)) return '-';
+    var s = n.toLocaleString('ko-KR', {maximumFractionDigits: frac ? 8 : 0});
+    return s + (frac ? '' : '주');
+  }
+  function fmtPrice(n){
+    if(!isFinite(n)) return '-';
+    return n.toLocaleString('ko-KR', {maximumFractionDigits: 4});
+  }
+  function won(n){
+    if(!isFinite(n)) return '-';
+    return (n < 0 ? '-' : '') + Math.abs(Math.round(n)).toLocaleString('ko-KR') + '원';
+  }
+  function pct(n){
+    if(!isFinite(n)) return '-';
+    return (n > 0 ? '+' : '') + n.toFixed(2) + '%';
+  }
+  function num(el){
+    var v = parseFloat(el.value);
+    return isFinite(v) ? v : 0;
+  }
+
+  function addRow(){
+    var d = document.createElement('div');
+    d.className = 'buyrow';
+    d.innerHTML =
+      '<div><label>매수가</label><input type="number" class="bp" inputmode="decimal" placeholder="8000"></div>' +
+      '<div><label>수량</label><input type="number" class="bq" inputmode="decimal" placeholder="100"></div>' +
+      '<button type="button" class="del" aria-label="이 줄 삭제">&times;</button>';
+    d.querySelector('.del').addEventListener('click', function(){
+      d.remove();
+      if(!buysEl.querySelector('.buyrow')) addRow();
+      calc();
+    });
+    d.querySelectorAll('input').forEach(function(i){ i.addEventListener('input', calc); });
+    buysEl.appendChild(d);
+  }
+
+  function calc(){
+    var avg = num(document.getElementById('avg'));
+    var qty = num(document.getElementById('qty'));
+    var cur = num(document.getElementById('cur'));
+
+    var addQty = 0, addCost = 0;
+    frac = isFrac(qty);
+    buysEl.querySelectorAll('.buyrow').forEach(function(r){
+      var p = num(r.querySelector('.bp'));
+      var q = num(r.querySelector('.bq'));
+      if(isFrac(q)) frac = true;
+      if(p > 0 && q > 0){ addQty += q; addCost += p * q; }
+    });
+
+    var res = document.getElementById('result');
+
+    if(qty <= 0 || avg <= 0 || addQty <= 0){
+      res.hidden = true;
+      revCalc();
+      return;
+    }
+    res.hidden = false;
+
+    var baseCost = avg * qty;
+    var totQty = qty + addQty;
+    var totCost = baseCost + addCost;
+    var newAvg = totCost / totQty;
+
+    document.getElementById('rAvg').textContent = fmtPrice(Math.round(newAvg * 10000) / 10000);
+    document.getElementById('rQty').textContent = fmtQty(totQty);
+    document.getElementById('rCost').textContent = won(totCost);
+
+    var cmp = document.getElementById('compare');
+    var note = document.getElementById('note');
+
+    if(cur <= 0){
+      cmp.hidden = true;
+      note.hidden = true;
+      revCalc();
+      return;
+    }
+    cmp.hidden = false;
+
+    var pnlB  = (cur - avg) * qty;
+    var pnlA  = (cur - newAvg) * totQty;
+    var rateB = (cur - avg) / avg * 100;
+    var rateA = (cur - newAvg) / newAvg * 100;
+    var beB   = (avg - cur) / cur * 100;
+    var beA   = (newAvg - cur) / cur * 100;
+
+    function cls(v){ return v > 0 ? 'up' : (v < 0 ? 'down' : ''); }
+
+    document.getElementById('pnlB').textContent = won(pnlB);
+    var pa = document.getElementById('pnlA');
+    pa.textContent = won(pnlA);
+    pa.className = 'after ' + cls(pnlA);
+
+    document.getElementById('rateB').textContent = pct(rateB);
+    var ra = document.getElementById('rateA');
+    ra.textContent = pct(rateA);
+    ra.className = 'after ' + cls(rateA);
+
+    document.getElementById('beB').textContent = beB > 0 ? '+' + beB.toFixed(2) + '%' : '도달';
+    var ba = document.getElementById('beA');
+    ba.textContent = beA > 0 ? '+' + beA.toFixed(2) + '%' : '도달';
+    ba.className = 'after ' + (beA > 0 ? 'up' : '');
+
+    document.getElementById('invB').textContent = won(baseCost);
+    var ia = document.getElementById('invA');
+    ia.textContent = won(totCost);
+    ia.className = 'after flat';
+
+    var msg;
+    if(cur < newAvg){
+      msg = '본전까지 필요한 상승률은 <b>' + beB.toFixed(1) + '% → ' + beA.toFixed(1) + '%</b>로 줄었다. ' +
+            '대신 돈이 <b>' + won(totCost - baseCost) + '</b> 더 들어갔고, 여기서 10% 더 빠지면 손실은 ' +
+            '<b>' + won(Math.abs((cur * 0.9 - newAvg) * totQty)) + '</b>가 된다. ' +
+            '물타기 전이었다면 ' + won(Math.abs((cur * 0.9 - avg) * qty)) + '였다.';
+    } else {
+      msg = '현재가가 새 평단보다 위다. 이건 물타기가 아니라 추가 매수에 가깝다.';
+    }
+    note.innerHTML = msg;
+    note.hidden = false;
+
+    revCalc();
+  }
+
+  function revCalc(){
+    var avg = num(document.getElementById('avg'));
+    var qty = num(document.getElementById('qty'));
+    var t   = num(document.getElementById('tAvg'));
+    var p   = num(document.getElementById('tPrice'));
+
+    var box  = document.getElementById('revout');
+    var val  = document.getElementById('revVal');
+    var memo = document.getElementById('revMemo');
+    box.className = 'revout';
+
+    if(avg <= 0 || qty <= 0){
+      val.textContent = '-';
+      memo.textContent = '위에 평단가와 보유 수량을 먼저 넣으세요';
+      return;
+    }
+    if(t <= 0 || p <= 0){
+      val.textContent = '-';
+      memo.textContent = '목표 평단가와 매수할 가격을 넣으세요';
+      return;
+    }
+    if(t >= avg){
+      box.className = 'revout err';
+      val.textContent = '목표 평단이 지금 평단보다 낮아야 합니다';
+      memo.textContent = '';
+      return;
+    }
+    if(t <= p){
+      box.className = 'revout err';
+      val.textContent = '매수 가격이 목표 평단보다 낮아야 합니다';
+      memo.textContent = fmtPrice(p) + '원에 아무리 사도 평단은 그 아래로 안 내려갑니다';
+      return;
+    }
+
+    var need = qty * (avg - t) / (t - p);
+    if(isFrac(need)) frac = true;
+
+    val.textContent  = fmtQty(need);
+    memo.textContent = '필요한 돈 ' + won(need * p) + ' · 총 보유 ' + fmtQty(qty + need);
+  }
+
+  document.getElementById('addRow').addEventListener('click', function(){ addRow(); });
+
+  ['avg','qty','cur','tAvg','tPrice'].forEach(function(id){
+    document.getElementById(id).addEventListener('input', calc);
+  });
+
+  addRow();
+  calc();
+})();
+</script>
+</body>
+</html>
